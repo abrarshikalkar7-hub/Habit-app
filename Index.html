@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Daily Flow Pro</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22DailyFlowPro%22,%22display%22:%22standalone%22,%22theme_color%22:%22#007AFF%22}">
+
+    <style>
+        :root {
+            --bg: #F8F9FA; --card: #ffffff; --text: #1C1E21;
+            --primary: #007AFF; --accent: #FFD700; --success: #34C759;
+            --health: #ff4757; --work: #3742fa; --personal: #ffa502;
+        }
+        /* Theme Overrides */
+        .theme-midnight { --bg: #121212; --card: #1E1E1E; --text: #FFFFFF; --primary: #f1c40f; }
+        .theme-emerald { --primary: #2ecc71; --success: #27ae60; }
+        .theme-sunset { --primary: #e67e22; --success: #d35400; }
+
+        body { 
+            font-family: -apple-system, system-ui, sans-serif; 
+            background: var(--bg); color: var(--text); 
+            margin: 0; padding: 20px; transition: 0.3s;
+            touch-action: manipulation; /* Improves mobile tapping */
+        }
+
+        .app-container { width: 100%; max-width: 500px; margin: auto; }
+        
+        /* Large Stats Bar */
+        .stats-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: var(--card); padding: 20px; border-radius: 25px; 
+            margin-bottom: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); 
+        }
+
+        .xp-bar-bg { background: rgba(0,0,0,0.1); height: 12px; border-radius: 6px; flex: 1; margin: 0 15px; overflow: hidden; }
+        #xpBarFill { height: 100%; width: 0%; background: var(--primary); transition: 0.6s ease; }
+
+        /* Shop (Large Mobile Menu) */
+        .shop-box { 
+            background: var(--card); padding: 20px; border-radius: 25px; 
+            margin-bottom: 20px; display: none; border: 3px solid var(--accent);
+        }
+        .shop-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 0; border-bottom: 1px solid rgba(0,0,0,0.05); 
+        }
+
+        /* Large Touch-Friendly Cards */
+        .habit-card { 
+            background: var(--card); margin-bottom: 20px; padding: 20px; 
+            border-radius: 25px; border-left: 8px solid var(--primary); 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        
+        .habit-title { font-size: 20px; font-weight: 800; }
+        .success-rate { font-size: 12px; color: var(--success); font-weight: bold; background: rgba(52,199,89,0.1); padding: 4px 10px; border-radius: 12px; }
+
+        /* Mini Calendar Grid */
+        .mini-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 20px; }
+        .mini-day { 
+            font-size: 11px; text-align: center; padding: 10px 0; 
+            border-radius: 12px; background: rgba(0,0,0,0.04); color: #888; 
+        }
+        .mini-success { background: var(--success) !important; color: white !important; font-weight: bold; }
+
+        /* Mobile Inputs */
+        input, select { 
+            font-size: 16px !important; /* Prevents iOS zoom */
+            padding: 16px; border-radius: 15px; border: none; 
+            background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        button { 
+            padding: 12px 20px; border-radius: 15px; border: none; 
+            font-weight: bold; font-size: 16px; transition: 0.2s;
+        }
+        button:active { transform: scale(0.95); }
+
+        #loginOverlay { 
+            position: fixed; inset: 0; background: var(--bg); 
+            z-index: 9999; display: flex; align-items: center; justify-content: center; 
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div style="background:var(--card); padding:40px; border-radius:30px; text-align:center; width:85%;">
+        <h1 style="margin:0 0 10px 0;">Daily Flow</h1>
+        <p style="opacity:0.6; margin-bottom:20px;">Secure Access</p>
+        <input type="password" id="pinInput" placeholder="PIN" maxlength="4" style="width:100%; text-align:center; font-size:24px; border:2px solid #eee;">
+        <button onclick="login()" style="width:100%; padding:18px; background:var(--primary); color:white; margin-top:20px; font-size:18px;">ENTER</button>
+    </div>
+</div>
+
+<div class="app-container">
+    <div class="stats-header">
+        <button onclick="toggleShop()" style="background:none; font-size:24px;">🛒</button>
+        <div class="xp-bar-bg"><div id="xpBarFill"></div></div>
+        <div style="font-weight:900;">LVL <span id="lvlDisplay">1</span></div>
+    </div>
+
+    <div id="shopBox" class="shop-box">
+        <h2 style="margin:0 0 15px 0;">Themes 🪙 <span id="shopCoins">0</span></h2>
+        <div class="shop-item"><span>Midnight (500)</span> <button id="btn-midnight" onclick="buyTheme('theme-midnight', 500)">Buy</button></div>
+        <div class="shop-item"><span>Emerald (300)</span> <button id="btn-emerald" onclick="buyTheme('theme-emerald', 300)">Buy</button></div>
+        <div class="shop-item"><span>Sunset (300)</span> <button id="btn-sunset" onclick="buyTheme('theme-sunset', 300)">Buy</button></div>
+        <button onclick="toggleShop()" style="width:100%; margin-top:15px; background:#eee;">Close Shop</button>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:25px;">
+        <input type="text" id="habitInput" placeholder="What is your quest?">
+        <div style="display:flex; gap:10px;">
+            <select id="catInput" style="flex:1;">
+                <option value="health">❤️ Health</option>
+                <option value="work">💼 Work</option>
+                <option value="personal">✨ Personal</option>
+            </select>
+            <button onclick="addHabit()" style="background:var(--primary); color:white; width:70px; font-size:24px;">+</button>
+        </div>
+    </div>
+
+    <div id="habitList"></div>
+</div>
+
+<script>
+    let habits = JSON.parse(localStorage.getItem("flow_pro_db")) || [];
+    let coins = parseInt(localStorage.getItem("flow_coins")) || 0;
+    let xp = parseInt(localStorage.getItem("flow_xp")) || 0;
+    let level = parseInt(localStorage.getItem("flow_lvl")) || 1;
+    let unlocked = JSON.parse(localStorage.getItem("flow_themes")) || [];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function login() {
+        const pin = document.getElementById('pinInput').value;
+        const saved = localStorage.getItem("flow_pin");
+        if (!saved || pin === saved) {
+            if (!saved) localStorage.setItem("flow_pin", pin);
+            document.getElementById('loginOverlay').style.display = 'none';
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            render();
+        } else { alert("Access Denied"); }
+    }
+
+    function addHabit() {
+        const text = document.getElementById('habitInput').value;
+        const cat = document.getElementById('catInput').value;
+        if (!text) return;
+        habits.push({ id: Date.now(), text, cat, completed: false, streak: 0, history: {}, createdAt: Date.now() });
+        document.getElementById('habitInput').value = '';
+        render();
+    }
+
+    function toggle(id) {
+        const today = new Date().toDateString();
+        habits = habits.map(h => {
+            if (h.id === id) {
+                h.completed = !h.completed;
+                if (h.completed) {
+                    h.streak++; coins += 10; xp += 25; h.history[today] = true;
+                    beep(800, 0.1);
+                } else {
+                    h.streak = Math.max(0, h.streak - 1);
+                    coins = Math.max(0, coins - 10);
+                    xp = Math.max(0, xp - 25);
+                    delete h.history[today];
+                }
+            }
+            return h;
+        });
+        if (xp >= 100) { xp -= 100; level++; beep(400, 0.5); }
+        render();
+    }
+
+    function beep(freq, dur) {
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+
+    function toggleShop() {
+        const box = document.getElementById('shopBox');
+        box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('shopCoins').innerText = coins;
+    }
+
+    function buyTheme(theme, price) {
+        if (unlocked.includes(theme)) {
+            document.body.className = theme;
+            localStorage.setItem("flow_curr_theme", theme);
+        } else if (coins >= price) {
+            coins -= price; unlocked.push(theme);
+            localStorage.setItem("flow_themes", JSON.stringify(unlocked));
+            document.body.className = theme;
+            localStorage.setItem("flow_curr_theme", theme);
+            render();
+        } else { alert("Need more coins!"); }
+    }
+
+    function render() {
+        const list = document.getElementById('habitList');
+        list.innerHTML = '';
+        habits.forEach(h => {
+            const hDays = Object.keys(h.history).length;
+            const tDays = Math.ceil((Date.now() - h.createdAt)/(86400000)) || 1;
+            const rate = Math.round((hDays/tDays)*100);
+
+            const card = document.createElement('div');
+            card.className = `habit-card cat-${h.cat}`;
+            
+            let cal = '';
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                cal += `<div class="mini-day ${h.history[d.toDateString()] ? 'mini-success' : ''}">${d.getDate()}</div>`;
+            }
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <input type="checkbox" ${h.completed ? 'checked' : ''} onclick="toggle(${h.id})" style="width:30px; height:30px;">
+                        <span class="habit-title">${h.text}</span>
+                    </div>
+                    <span class="success-rate">${rate}%</span>
+                </div>
+                <div style="font-size:14px; margin-top:10px; opacity:0.7; font-weight:bold;">🔥 Streak: ${h.streak} days</div>
+                <div class="mini-calendar">${cal}</div>
+                <button onclick="remove(${h.id})" style="margin-top:15px; background:none; color:red; padding:0; font-size:12px;">Delete Quest</button>
+            `;
+            list.appendChild(card);
+        });
+
+        document.getElementById('coinCount').innerText = coins;
+        document.getElementById('lvlDisplay').innerText = level;
+        document.getElementById('xpBarFill').style.width = xp + "%";
+        
+        unlocked.forEach(t => {
+            const btn = document.getElementById('btn-' + t.split('-')[1]);
+            if (btn) btn.innerText = "Equip";
+        });
+
+        localStorage.setItem("flow_pro_db", JSON.stringify(habits));
+        localStorage.setItem("flow_coins", coins);
+        localStorage.setItem("flow_xp", xp);
+        localStorage.setItem("flow_lvl", level);
+    }
+
+    function remove(id) { if(confirm("End this quest forever?")) {habits = habits.filter(h => h.id !== id); render();} }
+    
+    const savedT = localStorage.getItem("flow_curr_theme");
+    if (savedT) document.body.className = savedT;
+</script>
+</body>
+</html>
